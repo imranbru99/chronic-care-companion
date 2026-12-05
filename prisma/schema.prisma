@@ -1,0 +1,216 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  passwordHash   String
+  name           String
+  phone          String   @default("")
+  city           String   @default("")
+  notifyOnStreak Boolean  @default(true)
+  streakCount    Int      @default(0)
+  streakThrough  String   @default("")
+  active         Boolean  @default(true)
+  roleId         String
+  role           Role     @relation(fields: [roleId], references: [id])
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  conditions    Condition[]
+  checkIns      CheckIn[]
+  appointments  Appointment[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+  messages      ContactMessage[]
+  jobsCreated   Job[]
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  description String
+  users       User[]
+  permissions RolePermission[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  name        String
+  description String
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model Condition {
+  id           String        @id @default(cuid())
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  startedOn    DateTime?
+  note         String        @default("")
+  status       String        @default("tracking")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  checkIns     CheckIn[]
+  appointments Appointment[]
+
+  @@index([userId, status])
+}
+
+model CheckIn {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conditionId String?
+  condition   Condition? @relation(fields: [conditionId], references: [id], onDelete: SetNull)
+  day         DateTime
+  energy      Int
+  note        String     @default("")
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([userId, day])
+  @@index([userId, day])
+  @@index([conditionId])
+}
+
+model Appointment {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conditionId String?
+  condition   Condition? @relation(fields: [conditionId], references: [id], onDelete: SetNull)
+  title       String
+  startsAt    DateTime
+  place       String     @default("")
+  note        String     @default("")
+  status      String     @default("planned")
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([userId, startsAt])
+  @@index([conditionId])
+  @@index([status])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  detail    String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  name      String
+  path      String
+  mime      String
+  note      String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model BlogPost {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  excerpt     String
+  content     String
+  published   Boolean  @default(false)
+  authorName  String
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+}
+
+model Testimonial {
+  id        String  @id @default(cuid())
+  name      String
+  role      String
+  quote     String
+  published Boolean @default(true)
+  sortOrder Int     @default(0)
+}
+
+model PricingPlan {
+  id          String  @id @default(cuid())
+  name        String
+  price       String
+  period      String
+  description String
+  features    String
+  highlighted Boolean @default(false)
+  sortOrder   Int     @default(0)
+}
+
+model Job {
+  id          String   @id @default(cuid())
+  type        String
+  payload     String
+  status      String   @default("pending")
+  runAt       DateTime @default(now())
+  attempts    Int      @default(0)
+  lastError   String   @default("")
+  result      String   @default("")
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, runAt])
+  @@index([type])
+}

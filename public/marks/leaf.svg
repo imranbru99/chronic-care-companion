@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Steady Day leaf">
+  <rect width="64" height="64" rx="18" fill="#5d7a62"/>
+  <ellipse cx="36" cy="30" rx="12" ry="16" fill="#f7f3ea"/>
+  <rect x="30" y="28" width="3" height="20" rx="1.5" fill="#a97832"/>
+</svg>
